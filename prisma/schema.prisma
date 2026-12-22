@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+}
+
+enum ImportStatus {
+  Pending
+  Processing
+  Completed
+  Failed
+  Partially_Completed
+}
+
+model Customer {
+  id         Int       @id @default(autoincrement())
+  customerId String    @unique
+  firstName  String
+  lastName   String
+  nationalId String
+  email      String
+  phone      String?
+  birthDate  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([nationalId])
+  @@index([email])
+}
+
+model ImportJob {
+  id             String       @id @default(uuid())
+  fileName       String
+  filePath       String
+  uploadedAt     DateTime     @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  status         ImportStatus @default(Pending)
+  totalRows      Int          @default(0)
+  processedRows  Int          @default(0)
+  successRows    Int          @default(0)
+  failedRows     Int          @default(0)
+  duplicateRows  Int          @default(0)
+  errorMessage   String?      @db.Text
+  errors         ImportError[]
+}
+
+model ImportError {
+  id        Int       @id @default(autoincrement())
+  jobId     String
+  job       ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  rowNumber Int
+  reason    String    @db.Text
+  rawData   String?   @db.Text
+  createdAt DateTime  @default(now())
+
+  @@index([jobId])
+}
